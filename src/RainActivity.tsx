@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { activityRadius } from "../shared/activity";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { activityHeight } from "../shared/activity";
 import { STEP, type RainActivity } from "../shared/types";
 import { formatTime } from "../shared/time";
+const HEIGHT = 56;
+const mmLabel = (n: number) =>
+  n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
 export function RainActivityTrack({
   points,
   start,
@@ -27,42 +30,63 @@ export function RainActivityTrack({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const x = (at: number) =>
-    8 + ((at - start) / (end - start)) * Math.max(0, width - 16);
+  // Matches the slider below: its thumb centre travels between 8px insets.
+  const inner = Math.max(0, width - 16);
+  const x = (at: number) => 8 + ((at - start) / (end - start)) * inner;
+  const peak = useMemo(
+    () => (points ?? []).reduce((m, p) => Math.max(m, p.totalMm), 0),
+    [points],
+  );
+  const barWidth = Math.max(1.5, (inner * STEP) / (end - start));
+  // Bars are too thin to aim at, so the pointer picks the nearest rainy interval.
+  function nearest(clientX: number): RainActivity | null {
+    const element = ref.current;
+    if (!element || !points?.length) return null;
+    const px = clientX - element.getBoundingClientRect().left;
+    let best: RainActivity | null = null,
+      distance = 10;
+    for (const point of points) {
+      const d = Math.abs(x(point.end) - px);
+      if (d < distance) {
+        best = point;
+        distance = d;
+      }
+    }
+    return best;
+  }
   return (
     <div className="rain-activity" ref={ref}>
       <svg
         width="100%"
-        height="26"
+        height={HEIGHT}
         role="img"
         aria-label={
           points === null
             ? "Rain activity unavailable"
-            : `${points.length} ten-minute intervals had recorded rain. Dot size is the sum of measured amounts across stations, capped at 12 pixels diameter. A missing dot does not confirm dry weather.`
+            : `${points.length} ten-minute intervals had recorded rain. Bar height shows the sum of measured amounts across stations on a square-root scale, relative to the peak of ${mmLabel(peak)} millimetres. A missing bar does not confirm dry weather.`
         }
+        onPointerMove={(e) => setHovered(nearest(e.clientX))}
         onPointerLeave={() => setHovered(null)}
+        onClick={(e) => {
+          const point = nearest(e.clientX);
+          if (point) onSelect(point.end);
+        }}
       >
         <g aria-hidden="true">
-          {points?.map((point) => (
-            <circle
-              className="activity-dot"
-              key={point.end}
-              cx={x(point.end)}
-              cy="13"
-              r={activityRadius(point.totalMm)}
-              fill="#347b64"
-              fillOpacity=".65"
-              onPointerEnter={() => setHovered(point)}
-              onClick={() => onSelect(point.end)}
-            >
-              <title>
-                {formatTime(point.end - STEP)} – {formatTime(point.end)} ·{" "}
-                {point.totalMm} mm summed across {point.wetStations} wet{" "}
-                {point.wetStations === 1 ? "gauge" : "gauges"}·{" "}
-                {point.availableStations}/{eligible} gauges available
-              </title>
-            </circle>
-          ))}
+          {points?.map((point) => {
+            const h = activityHeight(point.totalMm, peak, HEIGHT);
+            return (
+              <rect
+                className={`activity-bar ${point === hovered ? "hovered" : ""}`}
+                key={point.end}
+                x={x(point.end) - barWidth / 2}
+                y={(HEIGHT - h) / 2}
+                width={barWidth}
+                height={h}
+                rx={Math.min(1, barWidth / 2)}
+              />
+            );
+          })}
         </g>
       </svg>
       {hovered && (
@@ -76,11 +100,8 @@ export function RainActivityTrack({
             {formatTime(hovered.end - STEP)} → {formatTime(hovered.end)}
           </strong>
           <span>
-            {hovered.totalMm.toLocaleString("en-GB", {
-              maximumFractionDigits: 2,
-            })}{" "}
-            mm summed across {hovered.wetStations} wet{" "}
-            {hovered.wetStations === 1 ? "gauge" : "gauges"}
+            {mmLabel(hovered.totalMm)} mm summed across {hovered.wetStations}{" "}
+            wet {hovered.wetStations === 1 ? "gauge" : "gauges"}
           </span>
           <span>
             {hovered.availableStations}/{eligible} gauges available · click to

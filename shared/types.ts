@@ -1,5 +1,5 @@
 export const STEP = 600_000;
-export const MAX_WINDOW = 48 * 60;
+export const MAX_WINDOW = 14 * 24 * 60;
 export interface RainActivity {
   end: number;
   totalMm: number;

@@ -135,57 +135,6 @@ p {
   z-index: 600;
   width: 280px;
 }
-.search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  background: #fff;
-  box-shadow: 0 3px 20px #17392a12;
-  border: 1px solid #d6dfd5;
-  border-radius: 10px;
-  padding: 0 12px;
-  height: 46px;
-  gap: 10px;
-}
-.search > span {
-  font-size: 25px;
-}
-.search input {
-  border: 0;
-  outline: none;
-  background: none;
-  min-width: 0;
-  width: 100%;
-  font-size: 13px;
-}
-.search > button {
-  border: 0;
-  padding: 5px;
-}
-.search-results {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50px;
-  padding: 5px;
-  background: #fff;
-  box-shadow: 0 10px 24px #14352822;
-  max-height: 310px;
-  overflow: auto;
-  border-radius: 10px;
-}
-.search-results button {
-  display: block;
-  text-align: left;
-  width: 100%;
-  border: 0;
-  border-radius: 6px;
-}
-.search-results small {
-  display: block;
-  color: #61756a;
-  margin-top: 2px;
-}
 .map-actions {
   display: flex;
   gap: 8px;
@@ -196,31 +145,6 @@ p {
   background: #fcfdf9;
   flex: 1;
   padding: 9px 7px;
-}
-.map-count {
-  position: absolute;
-  bottom: 24px;
-  left: 65px;
-  z-index: 500;
-  background: #fcfdf8ed;
-  border: 1px solid #d7e1d6;
-  border-radius: 8px;
-  font-size: 11px;
-  padding: 10px 15px;
-  color: #526d61;
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
-.map-count strong {
-  color: #193e35;
-  font-size: 13px;
-}
-.map-count > span {
-  width: 1px;
-  height: 15px;
-  background: #c7d4c9;
-  margin: 0 7px;
 }
 .legend {
   position: absolute;
@@ -547,27 +471,30 @@ p {
 }
 .rain-activity {
   position: relative;
-  height: 26px;
-  margin-left: 88px;
+  height: 56px;
+  margin-left: 44px;
   margin-right: 44px;
+  margin-bottom: 4px;
 }
 .rain-activity svg {
   display: block;
   overflow: visible;
 }
-.activity-dot {
+.rain-activity svg {
   cursor: pointer;
 }
-.activity-dot:hover {
+.activity-bar {
+  fill: #347b64;
+  fill-opacity: 0.75;
+}
+.activity-bar.hovered {
   fill: #153f32;
   fill-opacity: 1;
-  stroke: #fffef8;
-  stroke-width: 1;
 }
 .activity-tooltip {
   position: absolute;
   z-index: 1000;
-  bottom: 29px;
+  bottom: 60px;
   width: 230px;
   background: #fffef8;
   border: 1px solid #cedccb;
@@ -593,7 +520,7 @@ p {
   gap: 8px;
   color: #52715f;
   font-size: 9px;
-  margin: -5px 0 9px 88px;
+  margin: -5px 0 9px 44px;
 }
 .activity-caption span {
   color: #627663;
@@ -604,15 +531,6 @@ p {
   padding: 3px;
   font-size: 20px;
 }
-.scrub .play {
-  font-size: 12px;
-  background: #1d5b48;
-  color: #fff;
-  border: 0;
-}
-.scrub .active {
-  background: #745e27;
-}
 .scrub input {
   flex: 1;
   min-width: 30px;
@@ -622,7 +540,7 @@ p {
 .timeline-labels {
   display: flex;
   justify-content: space-between;
-  margin: 7px 0 12px 86px;
+  margin: 7px 0 12px 44px;
   font-size: 9px;
   color: #5d7465;
 }
@@ -717,13 +635,6 @@ footer .status-warning,
     top: 12px;
     width: 190px;
   }
-  .search {
-    height: 38px;
-    padding: 0 9px;
-  }
-  .search input {
-    font-size: 11px;
-  }
   .map-actions {
     gap: 5px;
     margin-top: 5px;
@@ -753,15 +664,6 @@ footer .status-warning,
   }
   .legend-states {
     font-size: 8px;
-  }
-  .map-count {
-    bottom: 7px;
-    left: 55px;
-    padding: 5px 9px;
-    font-size: 9px;
-  }
-  .map-count strong {
-    font-size: 10px;
   }
   .controls {
     padding: 12px 14px;
@@ -818,12 +720,8 @@ footer .status-warning,
     gap: 6px;
   }
   .rain-activity {
-    margin-left: 74px;
-    margin-right: 38px;
-    height: 22px;
-  }
-  .rain-activity svg {
-    height: 22px;
+    margin-left: 36px;
+    margin-right: 36px;
   }
   .activity-caption {
     margin: 0 0 7px 0;
@@ -838,7 +736,7 @@ footer .status-warning,
     min-width: 30px;
   }
   .timeline-labels {
-    margin: 5px 0 9px 72px;
+    margin: 5px 0 9px 36px;
     font-size: 8px;
   }
   .timeline-labels > span:nth-child(2) {
@@ -908,12 +806,6 @@ footer .status-warning,
   }
   .window-control select {
     width: 105px;
-  }
-  .map-count {
-    font-size: 8px;
-  }
-  .map-count > span {
-    margin: 0 3px;
   }
 }
 .radar-legend {
@@ -1005,12 +897,6 @@ footer .status-warning,
     right: 10px;
     width: auto;
   }
-  .search {
-    height: 44px;
-  }
-  .search input {
-    font-size: 16px;
-  }
   .map-actions button {
     min-height: 44px;
     font-size: 11px;
@@ -1034,12 +920,6 @@ footer .status-warning,
   }
   .legend.mobile-open {
     display: block;
-  }
-  .map-count {
-    right: 10px;
-    left: 55px;
-    justify-content: center;
-    flex-wrap: wrap;
   }
   .mobile-toolbar {
     display: flex;
@@ -1082,7 +962,7 @@ footer .status-warning,
     min-width: 44px;
   }
   .rain-activity {
-    margin-left: 102px;
+    margin-left: 52px;
     margin-right: 52px;
   }
   .timeline-top {

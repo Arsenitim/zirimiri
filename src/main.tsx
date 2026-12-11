@@ -15,14 +15,20 @@ import {
 } from "../shared/radar";
 import {
   STEP,
+  MAX_WINDOW,
   type Snapshot,
   type RainActivity,
   type StationTotal,
   type Observation,
 } from "../shared/types";
 const PRESETS = [10, 30, 60, 180, 360, 720, 1440, 2880];
+const MAX_DAYS = MAX_WINDOW / 1440;
 const durationLabel = (m: number) =>
-  m < 60 ? `${m} min` : `${m / 60} ${m === 60 ? "hour" : "hours"}`;
+  m < 60
+    ? `${m} min`
+    : m > 2880 && m % 1440 === 0
+      ? `${m / 1440} days`
+      : `${m / 60} ${m === 60 ? "hour" : "hours"}`;
 // Per-viewer display preferences only; the page works when storage is unavailable.
 function stored<T>(key: string, fallback: T): T {
   try {
@@ -55,14 +61,11 @@ function App() {
     [anchor, setAnchor] = useState(timelineEnd),
     [minutes, setMinutes] = useState(60);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null),
-    [error, setError] = useState(""),
-    [loading, setLoading] = useState(true);
+    [error, setError] = useState("");
   const [activity, setActivity] = useState<RainActivity[] | null>(null),
     [activityError, setActivityError] = useState("");
   const [selected, setSelected] = useState<string | null>(null),
-    [search, setSearch] = useState(""),
-    [playing, setPlaying] = useState(false),
-    [custom, setCustom] = useState("60");
+    [custom, setCustom] = useState("7");
   const [customMode, setCustomMode] = useState(false);
   const [customError, setCustomError] = useState(""),
     [observations, setObservations] = useState<Observation[]>([]),
@@ -111,7 +114,6 @@ function App() {
         );
       }
       const next = timelineEnd();
-      setPlaying(false);
       setAnchor(next);
       setEnd(Math.min(next, result.status.newestMeasurement ?? next));
       setRefreshMessage(
@@ -177,57 +179,36 @@ function App() {
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    const timer = setTimeout(
-      () => {
-        fetch(`/api/stations?end=${end}&minutes=${minutes}`, {
-          signal: controller.signal,
+    const timer = setTimeout(() => {
+      fetch(`/api/stations?end=${end}&minutes=${minutes}`, {
+        signal: controller.signal,
+      })
+        .then(async (r) => {
+          if (!r.ok)
+            throw new Error((await r.json()).error || "Request failed");
+          return r.json();
         })
-          .then(async (r) => {
-            if (!r.ok)
-              throw new Error((await r.json()).error || "Request failed");
-            return r.json();
-          })
-          .then((data: Snapshot) => {
-            setSnapshot(data);
-            setError("");
-            setLoading(false);
-            if (initialTime.current && data.status.newestMeasurement) {
-              initialTime.current = false;
-              setEnd(
-                Math.max(min, Math.min(anchor, data.status.newestMeasurement)),
-              );
-            }
-          })
-          .catch((e) => {
-            if (e.name !== "AbortError") {
-              setError(e.message || "Cannot reach the server");
-              setLoading(false);
-            }
-          });
-      },
-      playing ? 0 : 90,
-    );
+        .then((data: Snapshot) => {
+          setSnapshot(data);
+          setError("");
+          if (initialTime.current && data.status.newestMeasurement) {
+            initialTime.current = false;
+            setEnd(
+              Math.max(min, Math.min(anchor, data.status.newestMeasurement)),
+            );
+          }
+        })
+        .catch((e) => {
+          if (e.name !== "AbortError") {
+            setError(e.message || "Cannot reach the server");
+          }
+        });
+    }, 90);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [end, minutes, refresh, playing]);
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(
-      () =>
-        setEnd((t) => {
-          if (t + STEP >= anchor) {
-            setPlaying(false);
-            return anchor;
-          }
-          return t + STEP;
-        }),
-      1000,
-    );
-    return () => clearInterval(timer);
-  }, [playing, anchor]);
+  }, [end, minutes, refresh]);
   useEffect(() => {
     if (!mapRef.current) return;
     const m = L.map(mapRef.current, {
@@ -282,11 +263,7 @@ function App() {
         interactive: false,
         attribution: "Radar: Euskalmet Kapildui",
       }).addTo(m);
-    // Warm the cache for the next frames so playback does not flash empty.
-    if (playing && radar)
-      for (const slot of radar.frames.filter((f) => f > end).slice(0, 3))
-        new Image().src = radarUrl(slot);
-  }, [radarOn, radarFrame, playing]);
+  }, [radarOn, radarFrame]);
   useEffect(() => {
     radarLayer.current?.setOpacity(radarOpacity);
   }, [radarOpacity]);
@@ -354,22 +331,15 @@ function App() {
       !!snapshot &&
       snapshot.end === end &&
       snapshot.start === end - minutes * 60000;
-  const matches =
-    snapshot?.stations.filter((s) =>
-      `${s.name} ${s.id} ${s.municipality}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-    ) || [];
-  function choose(s: StationTotal) {
-    setSelected(s.id);
-    setSearch("");
-    map.current?.setView([s.lat, s.lon], 12);
-  }
-  function step(delta: number) {
-    setPlaying(false);
-    setEnd((t) => Math.max(min, Math.min(anchor, t + delta * STEP)));
-  }
   const status = snapshot?.status;
+  // Navigation stops at the newest measured interval: later slots have no data yet.
+  const latest = Math.max(
+    min,
+    Math.min(anchor, status?.newestMeasurement ?? anchor),
+  );
+  function step(delta: number) {
+    setEnd((t) => Math.max(min, Math.min(latest, t + delta * STEP)));
+  }
   const activityAtEnd = activity?.find((point) => point.end === end);
   const radarCaption = radarError
     ? radarError
@@ -417,36 +387,6 @@ function App() {
       <section className="map-area" aria-label="Station map">
         <div ref={mapRef} className="map" />
         <div className="map-tools">
-          <div className="search">
-            <span aria-hidden="true">⌕</span>
-            <input
-              aria-label="Search precipitation stations"
-              placeholder="Find a station…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button aria-label="Clear search" onClick={() => setSearch("")}>
-                ×
-              </button>
-            )}
-            {search && (
-              <div className="search-results">
-                {matches.length ? (
-                  matches.slice(0, 12).map((s) => (
-                    <button key={s.id} onClick={() => choose(s)}>
-                      <strong>{s.name}</strong>
-                      <small>
-                        {s.id} · {s.municipality}
-                      </small>
-                    </button>
-                  ))
-                ) : (
-                  <p>No eligible stations match.</p>
-                )}
-              </div>
-            )}
-          </div>
           <div className="map-actions">
             <button onClick={() => map.current?.setView([43.263, -2.935], 11)}>
               ⌖ Back to Bilbao
@@ -462,14 +402,6 @@ function App() {
               All Euskadi ↗
             </button>
           </div>
-        </div>
-        <div className="map-count" aria-live="polite">
-          <strong>{snapshot?.stations.length ?? "—"}</strong> eligible gauges{" "}
-          <span />{" "}
-          <strong>
-            {ready ? snapshot.stations.filter((s) => s.complete).length : "—"}
-          </strong>{" "}
-          complete in this window {loading && <small>· updating</small>}
         </div>
         <button
           className="mobile-toggle legend-toggle"
@@ -715,31 +647,26 @@ function App() {
             className="custom"
             onSubmit={(e) => {
               e.preventDefault();
-              const value = Number(custom);
-              if (
-                !Number.isInteger(value) ||
-                value % 10 ||
-                value < 10 ||
-                value > 2880
-              ) {
-                setCustomError("Use 10–2880 minutes in steps of 10.");
+              const days = Number(custom);
+              if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) {
+                setCustomError(`Use 1–${MAX_DAYS} whole days.`);
                 return;
               }
-              setMinutes(value);
+              setMinutes(days * 1440);
               setCustomMode(true);
               setCustomError("");
             }}
           >
             <input
               type="number"
-              aria-label="Custom duration in minutes"
-              min="10"
-              max="2880"
-              step="10"
+              aria-label="Custom duration in days"
+              min="1"
+              max={MAX_DAYS}
+              step="1"
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
             />
-            <span>min</span>
+            <span>days</span>
             <button aria-label="Apply custom duration">Set</button>
           </form>
           {customError && (
@@ -753,18 +680,7 @@ function App() {
             <label htmlFor="timeline">
               WINDOW ENDS <strong>{formatTime(end)}</strong>
             </label>
-            <button
-              className="now"
-              onClick={() => {
-                setPlaying(false);
-                setEnd(
-                  Math.max(
-                    min,
-                    Math.min(anchor, status?.newestMeasurement ?? anchor),
-                  ),
-                );
-              }}
-            >
+            <button className="now" onClick={() => setEnd(latest)}>
               Latest ↗
             </button>
           </div>
@@ -773,10 +689,7 @@ function App() {
             start={min}
             end={anchor}
             eligible={snapshot?.stations.length ?? 0}
-            onSelect={(t) => {
-              setPlaying(false);
-              setEnd(t);
-            }}
+            onSelect={setEnd}
           />
           <div className="scrub">
             <button
@@ -786,20 +699,6 @@ function App() {
             >
               ‹
             </button>
-            <button
-              className={`play ${playing ? "active" : ""}`}
-              aria-label={
-                playing
-                  ? "Pause historical playback"
-                  : "Play historical measurements"
-              }
-              onClick={() => {
-                if (!playing && end >= anchor) setEnd(min);
-                setPlaying(!playing);
-              }}
-            >
-              {playing ? "Ⅱ" : "▶"}
-            </button>
             <input
               id="timeline"
               aria-label="Historical window end time"
@@ -808,15 +707,12 @@ function App() {
               max={anchor}
               step={STEP}
               value={Math.max(min, end)}
-              onChange={(e) => {
-                setPlaying(false);
-                setEnd(Number(e.target.value));
-              }}
+              onChange={(e) => setEnd(Math.min(latest, Number(e.target.value)))}
               aria-valuetext={`${formatTime(end)}. ${activityAtEnd ? `${activityAtEnd.totalMm} millimetres summed across ${activityAtEnd.wetStations} wet gauges in the preceding 10 minutes` : "No positive rain recorded for the preceding 10 minutes; this does not confirm dry weather"}`}
             />
             <button
-              aria-label="Next 10 minutes"
-              disabled={end >= anchor}
+              aria-label="Next 10 minutes, up to the latest available data"
+              disabled={end >= latest}
               onClick={() => step(1)}
             >
               ›
@@ -831,8 +727,8 @@ function App() {
             {activityError ||
               (activity === null
                 ? "Loading rain activity…"
-                : "Rain dots · 10-minute sums across measured gauges · size capped")}
-            <span>No dot ≠ confirmed dry</span>
+                : "Rain bars · 10-minute sums across measured gauges · height relative to the 14-day peak (√ scale)")}
+            <span>No bar ≠ confirmed dry</span>
           </div>
           <div className="exact-window">
             <span>{formatTime(end - minutes * 60000)}</span>

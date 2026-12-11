@@ -9,7 +9,7 @@ export function validateWindow(end: number, minutes: number) {
     minutes % 10 !== 0
   )
     throw new Error(
-      "End must align to 10 minutes; duration must be a multiple of 10, from 10 to 2880 minutes.",
+      "End must align to 10 minutes; duration must be a multiple of 10, from 10 minutes to 14 days.",
     );
 }
 // Interval amounts use [start, start+10min). Sum exactly the slots contained in [T-W,T).

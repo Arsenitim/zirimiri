@@ -30,7 +30,7 @@ Polling defaults to 30 minutes, with sequential requests at least 350 ms apart, 
 
 Read [the source investigation](docs/data-source.md) for real request examples, tested semantics, caveats and licensing. The working adapter reads the same public JSON files as Euskalmet's station viewer. The documented API requires RS256 credentials; its server-only token transport is included, but its different response format must be validated before switching sources. Keys must never be put in Vite environment variables or committed.
 
-The timeline is the last 14 elapsed days; storage retains 18 days to cover the earliest 48-hour sum. Windows are `[T-W,T)` in UTC, with labels in `Europe/Madrid`. A complete total requires every 10-minute slot to contain a finite non-negative source amount. All readings are provisional, not certified. Missing, invalid, future or ambiguous DST readings cannot contribute to a complete sum. Partial totals are never scaled.
+The timeline is the last 14 elapsed days; storage retains 18 days. Preset durations go up to 48 hours and a custom duration is set in whole days (1–14, default 7); a window reaching back past the retained data is reported as incomplete. The forward arrow and the slider stop at the newest measured interval. Windows are `[T-W,T)` in UTC, with labels in `Europe/Madrid`. A complete total requires every 10-minute slot to contain a finite non-negative source amount. All readings are provisional, not certified. Missing, invalid, future or ambiguous DST readings cannot contribute to a complete sum. Partial totals are never scaled.
 
 ## Radar overlay
 
@@ -38,7 +38,7 @@ The map can show Euskalmet's Kapildui radar rain-rate estimate as a semi-transpa
 
 Euskalmet publishes only about three days of frames under relative `today`/`yesterday` folders, so the server archives every new frame to SQLite as it appears (polling every 10 minutes). History grows beyond three days only while the server runs; 15 days are kept by default (`RADAR_RETENTION_DAYS`). Placeholder "no data" images are rejected. See [the radar investigation](docs/radar-source.md).
 
-Rain activity dots mark 10-minute intervals when at least one gauge measured positive rain. Their size grows with the sum of the available station amounts and caps at 12 px diameter. This is a station-activity cue, not an areal rainfall estimate. Hover for times, wet-gauge count and coverage; click to select that interval's end. Missing readings contribute nothing, and no dot does not confirm dry weather. The keyboard timeline announces the same measured activity.
+Rain activity bars mark 10-minute intervals when at least one gauge measured positive rain. Their height grows with the square root of the sum of the available station amounts, relative to the busiest interval on the timeline. This is a station-activity cue, not an areal rainfall estimate. Hover for times, wet-gauge count and coverage; click to select that interval's end. Missing readings contribute nothing, and no bar does not confirm dry weather. The keyboard timeline announces the same measured activity.
 
 ## Docker
 

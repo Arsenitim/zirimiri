@@ -61,10 +61,10 @@ test("invalid quality and invalid numerical readings cannot make complete totals
   assert.equal(accumulate([row(end - STEP, -1)], end, 10).complete, false);
 });
 test("custom duration respects native resolution and maximum", () => {
-  for (const duration of [0, 5, 11, 2881, Infinity])
+  for (const duration of [0, 5, 11, 20170, Infinity])
     assert.throws(() => accumulate([], end, duration));
   assert.throws(() => accumulate([], end + 1, 10));
-  assert.equal(accumulate([], end, 2880).expected, 288);
+  assert.equal(accumulate([], end, 20160).expected, 2016);
 });
 test("manually checked real C029 2026-10-04 matches 0.3 mm hour and official 0.7 mm day", () => {
   const sample = JSON.parse(
