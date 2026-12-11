@@ -9,12 +9,16 @@ export function RainActivityTrack({
   points,
   start,
   end,
+  windowStart,
+  windowEnd,
   eligible,
   onSelect,
 }: {
   points: RainActivity[] | null;
   start: number;
   end: number;
+  windowStart: number;
+  windowEnd: number;
   eligible: number;
   onSelect: (end: number) => void;
 }) {
@@ -37,6 +41,10 @@ export function RainActivityTrack({
     () => (points ?? []).reduce((m, p) => Math.max(m, p.totalMm), 0),
     [points],
   );
+  const bandStart = x(Math.max(start, windowStart));
+  // An interval ending at `point.end` is summed when it lies inside (windowStart, windowEnd].
+  const summed = (point: RainActivity) =>
+    point.end > windowStart && point.end <= windowEnd;
   const barWidth = Math.max(1.5, (inner * STEP) / (end - start));
   // Bars are too thin to aim at, so the pointer picks the nearest rainy interval.
   function nearest(clientX: number): RainActivity | null {
@@ -63,7 +71,7 @@ export function RainActivityTrack({
         aria-label={
           points === null
             ? "Rain activity unavailable"
-            : `${points.length} ten-minute intervals had recorded rain. Bar height shows the sum of measured amounts across stations on a square-root scale, relative to the peak of ${mmLabel(peak)} millimetres. A missing bar does not confirm dry weather.`
+            : `${points.length} ten-minute intervals had recorded rain. Bar height shows the sum of measured amounts across stations on a square-root scale, relative to the peak of ${mmLabel(peak)} millimetres. Darker bars lie inside the currently summed window. A missing bar does not confirm dry weather.`
         }
         onPointerMove={(e) => setHovered(nearest(e.clientX))}
         onPointerLeave={() => setHovered(null)}
@@ -73,11 +81,19 @@ export function RainActivityTrack({
         }}
       >
         <g aria-hidden="true">
+          <rect
+            className="activity-window"
+            x={bandStart}
+            y="0"
+            width={Math.max(2, x(windowEnd) - bandStart)}
+            height={HEIGHT}
+            rx="2"
+          />
           {points?.map((point) => {
             const h = activityHeight(point.totalMm, peak, HEIGHT);
             return (
               <rect
-                className={`activity-bar ${point === hovered ? "hovered" : ""}`}
+                className={`activity-bar ${summed(point) ? "summed" : ""} ${point === hovered ? "hovered" : ""}`}
                 key={point.end}
                 x={x(point.end) - barWidth / 2}
                 y={(HEIGHT - h) / 2}

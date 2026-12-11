@@ -483,13 +483,17 @@ p {
 .rain-activity svg {
   cursor: pointer;
 }
+.activity-window {
+  fill: #dfe9dc;
+}
 .activity-bar {
-  fill: #347b64;
-  fill-opacity: 0.75;
+  fill: #9db5a8;
+}
+.activity-bar.summed {
+  fill: #1d5b48;
 }
 .activity-bar.hovered {
-  fill: #153f32;
-  fill-opacity: 1;
+  fill: #0f3327;
 }
 .activity-tooltip {
   position: absolute;
@@ -531,11 +535,53 @@ p {
   padding: 3px;
   font-size: 20px;
 }
+/* The track is muted; the dark segment is the window currently being summed. */
 .scrub input {
+  --from: calc(8px + (100% - 16px) * var(--window-start, 0));
+  --to: calc(8px + (100% - 16px) * var(--window-end, 1));
   flex: 1;
   min-width: 30px;
-  accent-color: #2b7859;
+  height: 16px;
+  margin: 0;
   cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background:
+    linear-gradient(
+        to right,
+        transparent var(--from),
+        #1d5b48 var(--from),
+        #1d5b48 var(--to),
+        transparent var(--to)
+      )
+      center / 100% 6px no-repeat,
+    linear-gradient(#c5d3c8, #c5d3c8) center / 100% 6px no-repeat;
+  border-radius: 8px;
+}
+.scrub input::-webkit-slider-runnable-track {
+  background: none;
+  height: 16px;
+}
+.scrub input::-moz-range-track {
+  background: none;
+  height: 16px;
+}
+.scrub input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #1d5b48;
+  border: 2px solid #fffef8;
+  box-shadow: 0 0 0 1px #1d5b48;
+}
+.scrub input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #1d5b48;
+  border: 2px solid #fffef8;
+  box-shadow: 0 0 0 1px #1d5b48;
 }
 .timeline-labels {
   display: flex;
@@ -864,7 +910,6 @@ footer .status-warning,
   color: #536d5f;
 }
 
-.mobile-toggle,
 .mobile-toolbar {
   display: none;
 }
@@ -901,21 +946,14 @@ footer .status-warning,
     min-height: 44px;
     font-size: 11px;
   }
-  .mobile-toggle {
-    display: block;
-    min-height: 44px;
-  }
   .legend-toggle {
-    position: absolute;
-    right: 10px;
-    bottom: 38px;
-    z-index: 600;
+    margin-left: auto;
   }
   .legend {
     display: none;
     width: min(300px, calc(100% - 20px));
-    bottom: 88px;
-    max-height: calc(100% - 200px);
+    bottom: 30px;
+    max-height: calc(100% - 110px);
     overflow: auto;
   }
   .legend.mobile-open {

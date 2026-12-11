@@ -337,6 +337,9 @@ function App() {
     min,
     Math.min(anchor, status?.newestMeasurement ?? anchor),
   );
+  // Position on the 14-day timeline as a 0–1 share, for highlighting the summed window.
+  const share = (at: number) =>
+    Math.max(0, Math.min(1, (at - min) / (anchor - min)));
   function step(delta: number) {
     setEnd((t) => Math.max(min, Math.min(latest, t + delta * STEP)));
   }
@@ -403,14 +406,6 @@ function App() {
             </button>
           </div>
         </div>
-        <button
-          className="mobile-toggle legend-toggle"
-          aria-expanded={legendOpen}
-          aria-controls="map-legend"
-          onClick={() => setLegendOpen(!legendOpen)}
-        >
-          {legendOpen ? "Hide legend" : "Legend & radar"}
-        </button>
         <div
           id="map-legend"
           className={`legend ${legendOpen ? "mobile-open" : ""}`}
@@ -613,6 +608,14 @@ function App() {
           {durationLabel(minutes)} · {formatClock(end)}
         </span>
         <button
+          className="legend-toggle"
+          aria-expanded={legendOpen}
+          aria-controls="map-legend"
+          onClick={() => setLegendOpen(!legendOpen)}
+        >
+          {legendOpen ? "Hide legend" : "Legend & radar"}
+        </button>
+        <button
           aria-expanded={controlsOpen}
           aria-controls="history-controls"
           onClick={() => setControlsOpen(!controlsOpen)}
@@ -688,6 +691,8 @@ function App() {
             points={activity}
             start={min}
             end={anchor}
+            windowStart={end - minutes * 60000}
+            windowEnd={end}
             eligible={snapshot?.stations.length ?? 0}
             onSelect={setEnd}
           />
@@ -707,6 +712,12 @@ function App() {
               max={anchor}
               step={STEP}
               value={Math.max(min, end)}
+              style={
+                {
+                  "--window-start": share(end - minutes * 60000),
+                  "--window-end": share(end),
+                } as React.CSSProperties
+              }
               onChange={(e) => setEnd(Math.min(latest, Number(e.target.value)))}
               aria-valuetext={`${formatTime(end)}. ${activityAtEnd ? `${activityAtEnd.totalMm} millimetres summed across ${activityAtEnd.wetStations} wet gauges in the preceding 10 minutes` : "No positive rain recorded for the preceding 10 minutes; this does not confirm dry weather"}`}
             />
