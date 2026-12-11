@@ -971,6 +971,11 @@ footer .status-warning,
   .mobile-toolbar button {
     min-height: 44px;
   }
+  .mobile-toolbar button[aria-expanded="true"] {
+    background: #1d5b48;
+    border-color: #1d5b48;
+    color: #fff;
+  }
   .controls {
     display: none;
     max-height: 42dvh;

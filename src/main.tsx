@@ -613,14 +613,14 @@ function App() {
           aria-controls="map-legend"
           onClick={() => setLegendOpen(!legendOpen)}
         >
-          {legendOpen ? "Hide legend" : "Legend & radar"}
+          Legend & radar
         </button>
         <button
           aria-expanded={controlsOpen}
           aria-controls="history-controls"
           onClick={() => setControlsOpen(!controlsOpen)}
         >
-          {controlsOpen ? "Hide history" : "Time & duration"}
+          Time & duration
         </button>
       </div>
       <section
