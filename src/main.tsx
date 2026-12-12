@@ -5,7 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./style.css";
 import { RainActivityTrack } from "./RainActivity";
-import { rainColor, RAIN_LEGEND } from "../shared/rain-scale";
+import { rainColor } from "../shared/rain-scale";
 import { formatClock, formatTime, timelineEnd } from "../shared/time";
 import {
   RADAR_BOUNDS,
@@ -21,8 +21,6 @@ import {
   type StationTotal,
   type Observation,
 } from "../shared/types";
-const PRESETS = [10, 30, 60, 180, 360, 720, 1440, 2880];
-const MAX_DAYS = MAX_WINDOW / 1440;
 function durationLabel(m: number) {
   if (m < 60) return `${m} min`;
   const hours = Math.floor(m / 60),
@@ -63,7 +61,7 @@ const stateLabel = (s: StationTotal) =>
       : s.state === "zero"
         ? "Confirmed zero"
         : "Measured rainfall";
-function App() {
+function App({ regionSelect }: { regionSelect: React.ReactNode }) {
   const [end, setEnd] = useState(timelineEnd),
     [anchor, setAnchor] = useState(timelineEnd),
     [minutes, setMinutes] = useState(2880);
@@ -72,9 +70,6 @@ function App() {
   const [activity, setActivity] = useState<RainActivity[] | null>(null),
     [activityError, setActivityError] = useState("");
   const [selected, setSelected] = useState<string | null>(null),
-    [custom, setCustom] = useState("7");
-  const [customMode, setCustomMode] = useState(false);
-  const [customError, setCustomError] = useState(""),
     [observations, setObservations] = useState<Observation[]>([]),
     [chartError, setChartError] = useState(""),
     [chartLoading, setChartLoading] = useState(false);
@@ -91,8 +86,7 @@ function App() {
     markerGroup = useRef<L.LayerGroup | null>(null),
     radarLayer = useRef<L.ImageOverlay | null>(null),
     initialTime = useRef(true);
-  const [legendOpen, setLegendOpen] = useState(false);
-  const [controlsOpen, setControlsOpen] = useState(false);
+  const [radarOpen, setRadarOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [retryAt, setRetryAt] = useState(0);
   const [clock, setClock] = useState(Date.now);
@@ -352,11 +346,7 @@ function App() {
     grab = useRef<number | null>(null);
   const clampMinutes = (m: number) =>
     Math.max(10, Math.min(MAX_WINDOW, Math.round(m / 10) * 10));
-  function resize(m: number) {
-    setMinutes(clampMinutes(m));
-    setCustomMode(false);
-    setCustomError("");
-  }
+  const resize = (m: number) => setMinutes(clampMinutes(m));
   function trackX(at: number) {
     const rect = track.current!.getBoundingClientRect();
     return rect.left + 8 + share(at) * (rect.width - 16);
@@ -397,6 +387,7 @@ function App() {
         <div className="header-note">
           <span className="live-dot" /> Euskalmet station observations
         </div>
+        {regionSelect}
         <button
           className="refresh-data"
           onClick={refreshSource}
@@ -434,35 +425,20 @@ function App() {
             >
               All Euskadi ↗
             </button>
+            <button
+              className="radar-button"
+              aria-expanded={radarOpen}
+              aria-controls="radar-panel"
+              onClick={() => setRadarOpen(!radarOpen)}
+            >
+              Radar
+            </button>
           </div>
         </div>
         <div
-          id="map-legend"
-          className={`legend ${legendOpen ? "mobile-open" : ""}`}
+          id="radar-panel"
+          className={`legend radar-panel ${radarOpen ? "mobile-open" : ""}`}
         >
-          <strong>
-            Accumulated rain <span>mm</span>
-          </strong>
-          <div className="rain-scale">
-            {RAIN_LEGEND.map(({ value: n, label }) => (
-              <div key={n}>
-                <i style={{ background: rainColor(n) }} />
-                <span>{label}</span>
-              </div>
-            ))}
-          </div>
-          <div className="legend-states">
-            <span>
-              <i className="key partial">!</i> Incomplete
-            </span>
-            <span>
-              <i className="key none">×</i> No data
-            </span>
-            <span>
-              <i className="key stale" /> Stale (&gt;1h)
-            </span>
-          </div>
-          <small>0 = confirmed zero · rings flag data age</small>
           <div className="radar-legend">
             <div className="radar-toggle">
               <label>
@@ -633,88 +609,14 @@ function App() {
           </div>
         )}
       </section>
-      <div className="mobile-toolbar">
-        <span>
-          {durationLabel(minutes)} · {formatClock(end)}
-        </span>
-        <button
-          className="legend-toggle"
-          aria-expanded={legendOpen}
-          aria-controls="map-legend"
-          onClick={() => setLegendOpen(!legendOpen)}
-        >
-          Legend & radar
-        </button>
-        <button
-          aria-expanded={controlsOpen}
-          aria-controls="history-controls"
-          onClick={() => setControlsOpen(!controlsOpen)}
-        >
-          Time & duration
-        </button>
-      </div>
-      <section
-        id="history-controls"
-        className={`controls ${controlsOpen ? "mobile-open" : ""}`}
-        aria-label="Historical rainfall controls"
-      >
-        <div className="window-control">
-          <label htmlFor="window">ROLLING ACCUMULATION</label>
-          <select
-            id="window"
-            value={customMode ? "custom" : minutes}
-            onChange={(e) => {
-              setCustomMode(e.target.value === "custom");
-              if (e.target.value !== "custom")
-                setMinutes(Number(e.target.value));
-            }}
-          >
-            {PRESETS.map((p) => (
-              <option key={p} value={p}>
-                {durationLabel(p)}
-              </option>
-            ))}
-            {!customMode && !PRESETS.includes(minutes) && (
-              <option value={minutes}>{durationLabel(minutes)}</option>
-            )}
-            <option value="custom">Custom duration</option>
-          </select>
-          <form
-            className="custom"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const days = Number(custom);
-              if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) {
-                setCustomError(`Use 1–${MAX_DAYS} whole days.`);
-                return;
-              }
-              setMinutes(days * 1440);
-              setCustomMode(true);
-              setCustomError("");
-            }}
-          >
-            <input
-              type="number"
-              aria-label="Custom duration in days"
-              min="1"
-              max={MAX_DAYS}
-              step="1"
-              value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-            />
-            <span>days</span>
-            <button aria-label="Apply custom duration">Set</button>
-          </form>
-          {customError && (
-            <span className="field-error" role="alert">
-              {customError}
-            </span>
-          )}
-        </div>
+      <section className="controls" aria-label="Historical rainfall controls">
         <div className="timeline">
           <div className="timeline-top">
             <label htmlFor="timeline">
-              WINDOW ENDS <strong>{formatTime(end)}</strong>
+              RAIN SUM · MM · {durationLabel(minutes).toUpperCase()}{" "}
+              <strong>
+                {formatTime(end - minutes * 60000)} → {formatTime(end)}
+              </strong>
             </label>
             <button className="now" onClick={() => setEnd(latest)}>
               Latest ↗
@@ -814,12 +716,6 @@ function App() {
                 : "Rain bars · 10-minute sums across measured gauges · height relative to the 14-day peak (√ scale)")}
             <span>No bar ≠ confirmed dry</span>
           </div>
-          <div className="exact-window">
-            <span>{formatTime(end - minutes * 60000)}</span>
-            <span>→</span>
-            <span>{formatTime(end)}</span>
-            <small>rolling sum · {durationLabel(minutes)}</small>
-          </div>
         </div>
       </section>
       {refreshMessage && (
@@ -827,7 +723,7 @@ function App() {
           {refreshMessage}
         </div>
       )}
-      <footer aria-live="polite" className={controlsOpen ? "mobile-open" : ""}>
+      <footer aria-live="polite">
         {error ? (
           <div className="source-error" role="alert">
             Server error: {error}{" "}
@@ -947,27 +843,28 @@ function RainChart({
 }
 function Regions() {
   const [region, setRegion] = useState("bilbao");
+  const regionSelect = (
+    <select
+      className="region-select"
+      aria-label="Rainfall region"
+      value={region}
+      onChange={(e) => setRegion(e.target.value)}
+    >
+      <option value="bilbao">Bilbao / Basque Country</option>
+      <option value="valencia">Valencia · experimental</option>
+    </select>
+  );
   return (
     <>
-      <nav className="region-selector" aria-label="Rainfall region">
-        <label htmlFor="region">Region </label>
-        <select
-          id="region"
-          value={region}
-          onChange={(e) => setRegion(e.target.value)}
-        >
-          <option value="bilbao">Bilbao / Basque Country</option>
-          <option value="valencia">Valencia · experimental</option>
-        </select>
-      </nav>
       {region === "bilbao" ? (
-        <App />
+        <App regionSelect={regionSelect} />
       ) : (
         <main>
           <header>
             <a className="brand" href="/">
               zirimiri <small>drizzle, measured.</small>
             </a>
+            {regionSelect}
           </header>
           <Valencia />
         </main>

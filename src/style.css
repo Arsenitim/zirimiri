@@ -386,55 +386,6 @@ p {
   background: #fafbf5;
   z-index: 800;
 }
-.window-control {
-  width: 225px;
-  flex-shrink: 0;
-  position: relative;
-  border-right: 1px solid #dce4d8;
-  padding-right: 28px;
-}
-.window-control > label {
-  display: block;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  margin-bottom: 9px;
-  color: #526f60;
-}
-.window-control select {
-  background: white;
-  border: 1px solid #cdd9cc;
-  border-radius: 8px;
-  padding: 9px 12px;
-  width: 100%;
-  color: #214438;
-  font-size: 13px;
-}
-.custom {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 7px;
-  font-size: 10px;
-}
-.custom input {
-  width: 70px;
-  border: 1px solid #d6dfd0;
-  padding: 4px 6px;
-  border-radius: 4px;
-  background: #fff;
-}
-.custom button {
-  padding: 4px 9px;
-  font-size: 10px;
-  margin-left: auto;
-}
-.field-error {
-  color: #8f411f;
-  font-size: 10px;
-  display: block;
-  margin-top: 5px;
-}
 .timeline {
   flex: 1;
   min-width: 0;
@@ -626,20 +577,6 @@ p {
   font-size: 9px;
   color: #5d7465;
 }
-.exact-window {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 10px;
-  color: #426453;
-  background: #edf2e8;
-  padding: 8px 10px;
-  border-radius: 6px;
-}
-.exact-window small {
-  margin-left: auto;
-  font-size: 9px;
-}
 footer {
   min-height: 33px;
   flex-shrink: 0;
@@ -752,44 +689,6 @@ footer .status-warning,
     gap: 12px;
     flex-wrap: wrap;
   }
-  .window-control {
-    width: 100%;
-    border-right: 0;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .window-control > label {
-    font-size: 8px;
-    letter-spacing: 0.7px;
-    margin: 0;
-    width: 78px;
-  }
-  .window-control select {
-    width: 112px;
-    padding: 7px;
-    font-size: 11px;
-  }
-  .custom {
-    margin: 0;
-    margin-left: auto;
-    font-size: 9px;
-  }
-  .custom input {
-    width: 53px;
-  }
-  .custom button {
-    padding: 5px;
-  }
-  .field-error {
-    position: absolute;
-    top: 33px;
-    right: 0;
-    background: #fff;
-    padding: 4px;
-    z-index: 2;
-  }
   .timeline {
     width: 100%;
     flex: auto;
@@ -822,14 +721,6 @@ footer .status-warning,
     font-size: 8px;
   }
   .timeline-labels > span:nth-child(2) {
-    display: none;
-  }
-  .exact-window {
-    gap: 5px;
-    font-size: 8px;
-    padding: 7px;
-  }
-  .exact-window small {
     display: none;
   }
   footer {
@@ -876,18 +767,6 @@ footer .status-warning,
   }
   .timeline-top strong {
     font-size: 10px;
-  }
-  .custom input {
-    width: 48px;
-  }
-  .window-control {
-    gap: 5px;
-  }
-  .window-control > label {
-    width: 68px;
-  }
-  .window-control select {
-    width: 105px;
   }
 }
 .radar-legend {
@@ -946,9 +825,6 @@ footer .status-warning,
   color: #536d5f;
 }
 
-.mobile-toolbar {
-  display: none;
-}
 .refresh-data {
   font-size: 12px;
 }
@@ -982,9 +858,6 @@ footer .status-warning,
     min-height: 44px;
     font-size: 11px;
   }
-  .legend-toggle {
-    margin-left: auto;
-  }
   .legend {
     display: none;
     width: min(300px, calc(100% - 20px));
@@ -994,47 +867,6 @@ footer .status-warning,
   }
   .legend.mobile-open {
     display: block;
-  }
-  .mobile-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 14px;
-    gap: 8px;
-    flex-shrink: 0;
-    font-size: 12px;
-  }
-  .mobile-toolbar button {
-    min-height: 44px;
-  }
-  .mobile-toolbar button[aria-expanded="true"] {
-    background: #1d5b48;
-    border-color: #1d5b48;
-    color: #fff;
-  }
-  .controls {
-    display: none;
-    max-height: 42dvh;
-    overflow-y: auto;
-    flex-shrink: 0;
-  }
-  .controls.mobile-open {
-    display: flex;
-  }
-  .controls .custom {
-    display: none;
-  }
-  .controls .window-control:has(select option[value="custom"]:checked) .custom {
-    display: flex;
-  }
-  .window-control {
-    flex-wrap: wrap;
-  }
-  .window-control select {
-    min-height: 44px;
-    font-size: 14px;
-    width: auto;
-    flex: 1;
   }
   .scrub button {
     min-height: 44px;
@@ -1060,8 +892,8 @@ footer .status-warning,
   footer {
     font-size: 10px;
   }
-  footer:not(.mobile-open) > span:first-child:not(.status-warning),
-  footer:not(.mobile-open) > span:last-child {
+  footer > span:first-child:not(.status-warning),
+  footer > span:last-child {
     display: none;
   }
   footer > span:nth-child(2) {
@@ -1079,18 +911,6 @@ footer .status-warning,
   }
 }
 
-.region-selector {
-  padding: 8px 16px;
-  background: #edf2ee;
-  color: #133e36;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.region-selector select {
-  max-width: 80vw;
-  padding: 5px;
-}
 .avamet-notice {
   padding: 10px 16px;
   background: #fff4cf;
@@ -1109,9 +929,6 @@ footer .status-warning,
   flex: 1;
   min-height: 0;
   height: auto;
-}
-.region-selector {
-  flex-shrink: 0;
 }
 .avamet-notice {
   flex-shrink: 0;
@@ -1160,4 +977,105 @@ footer .status-warning,
 .avamet-time-actions button {
   font-size: 11px;
   padding: 8px;
+}
+
+/* Radar is the only map panel; rain totals are printed on the gauges. */
+.radar-panel .radar-legend {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+.radar-button {
+  display: none;
+}
+.region-select {
+  padding: 6px 8px;
+  border: 1px solid #cdd9cc;
+  border-radius: 8px;
+  background: #fff;
+  color: #214438;
+  font-size: 12px;
+  min-width: 0;
+}
+header {
+  gap: 16px;
+}
+.timeline-top label {
+  line-height: 1.5;
+}
+@media (max-width: 800px) {
+  header {
+    height: 50px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .brand {
+    font-size: 20px;
+    letter-spacing: -0.9px;
+    flex-shrink: 0;
+  }
+  .brand-icon,
+  .brand small {
+    display: none;
+  }
+  .region-select {
+    flex: 1;
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .refresh-data {
+    min-height: 38px;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+  .radar-button {
+    display: block;
+    flex: 0.6 !important;
+  }
+  .radar-button[aria-expanded="true"] {
+    background: #1d5b48;
+    border-color: #1d5b48;
+    color: #fff;
+  }
+  .map-tools {
+    top: 8px;
+  }
+  .map-actions {
+    margin-top: 0;
+  }
+  .map-actions button {
+    min-height: 38px;
+  }
+  .controls {
+    padding: 4px 12px 6px;
+  }
+  .timeline-top {
+    flex-wrap: nowrap;
+    margin-bottom: 2px;
+  }
+  .timeline-top strong {
+    font-size: 11px;
+  }
+  .now {
+    min-height: 38px;
+    white-space: nowrap;
+  }
+  .rain-activity {
+    margin-bottom: 0;
+  }
+  .scrub button {
+    min-height: 38px;
+    height: 38px;
+  }
+  .timeline-labels {
+    margin: 3px 44px 0 50px;
+  }
+  .activity-caption {
+    display: none;
+  }
+  footer {
+    min-height: 0;
+    padding: 4px 12px;
+    font-size: 9px;
+  }
 }
