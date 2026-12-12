@@ -23,12 +23,19 @@ import {
 } from "../shared/types";
 const PRESETS = [10, 30, 60, 180, 360, 720, 1440, 2880];
 const MAX_DAYS = MAX_WINDOW / 1440;
-const durationLabel = (m: number) =>
-  m < 60
-    ? `${m} min`
-    : m > 2880 && m % 1440 === 0
-      ? `${m / 1440} days`
-      : `${m / 60} ${m === 60 ? "hour" : "hours"}`;
+function durationLabel(m: number) {
+  if (m < 60) return `${m} min`;
+  const hours = Math.floor(m / 60),
+    rest = m % 60;
+  if (m <= 2880)
+    return rest
+      ? `${hours} h ${rest} min`
+      : `${hours} ${m === 60 ? "hour" : "hours"}`;
+  const h = hours % 24;
+  return [`${Math.floor(m / 1440)} days`, h && `${h} h`, rest && `${rest} min`]
+    .filter(Boolean)
+    .join(" ");
+}
 // Per-viewer display preferences only; the page works when storage is unavailable.
 function stored<T>(key: string, fallback: T): T {
   try {
@@ -59,7 +66,7 @@ const stateLabel = (s: StationTotal) =>
 function App() {
   const [end, setEnd] = useState(timelineEnd),
     [anchor, setAnchor] = useState(timelineEnd),
-    [minutes, setMinutes] = useState(60);
+    [minutes, setMinutes] = useState(2880);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null),
     [error, setError] = useState("");
   const [activity, setActivity] = useState<RainActivity[] | null>(null),
@@ -340,6 +347,29 @@ function App() {
   // Position on the 14-day timeline as a 0–1 share, for highlighting the summed window.
   const share = (at: number) =>
     Math.max(0, Math.min(1, (at - min) / (anchor - min)));
+  // The triangle left of the summed segment sets the window start; the end stays put.
+  const track = useRef<HTMLDivElement>(null),
+    grab = useRef<number | null>(null);
+  const clampMinutes = (m: number) =>
+    Math.max(10, Math.min(MAX_WINDOW, Math.round(m / 10) * 10));
+  function resize(m: number) {
+    setMinutes(clampMinutes(m));
+    setCustomMode(false);
+    setCustomError("");
+  }
+  function trackX(at: number) {
+    const rect = track.current!.getBoundingClientRect();
+    return rect.left + 8 + share(at) * (rect.width - 16);
+  }
+  function dragStart(clientX: number) {
+    const rect = track.current!.getBoundingClientRect();
+    const at =
+      min +
+      ((clientX - grab.current! - rect.left - 8) /
+        Math.max(1, rect.width - 16)) *
+        (anchor - min);
+    resize((end - at) / 60000);
+  }
   function step(delta: number) {
     setEnd((t) => Math.max(min, Math.min(latest, t + delta * STEP)));
   }
@@ -644,6 +674,9 @@ function App() {
                 {durationLabel(p)}
               </option>
             ))}
+            {!customMode && !PRESETS.includes(minutes) && (
+              <option value={minutes}>{durationLabel(minutes)}</option>
+            )}
             <option value="custom">Custom duration</option>
           </select>
           <form
@@ -704,23 +737,63 @@ function App() {
             >
               ‹
             </button>
-            <input
-              id="timeline"
-              aria-label="Historical window end time"
-              type="range"
-              min={min}
-              max={anchor}
-              step={STEP}
-              value={Math.max(min, end)}
-              style={
-                {
-                  "--window-start": share(end - minutes * 60000),
-                  "--window-end": share(end),
-                } as React.CSSProperties
-              }
-              onChange={(e) => setEnd(Math.min(latest, Number(e.target.value)))}
-              aria-valuetext={`${formatTime(end)}. ${activityAtEnd ? `${activityAtEnd.totalMm} millimetres summed across ${activityAtEnd.wetStations} wet gauges in the preceding 10 minutes` : "No positive rain recorded for the preceding 10 minutes; this does not confirm dry weather"}`}
-            />
+            <div className="track" ref={track}>
+              <input
+                id="timeline"
+                aria-label="Historical window end time"
+                type="range"
+                min={min}
+                max={anchor}
+                step={STEP}
+                value={Math.max(min, end)}
+                style={
+                  {
+                    "--window-start": share(end - minutes * 60000),
+                    "--window-end": share(end),
+                  } as React.CSSProperties
+                }
+                onChange={(e) =>
+                  setEnd(Math.min(latest, Number(e.target.value)))
+                }
+                aria-valuetext={`${formatTime(end)}. ${activityAtEnd ? `${activityAtEnd.totalMm} millimetres summed across ${activityAtEnd.wetStations} wet gauges in the preceding 10 minutes` : "No positive rain recorded for the preceding 10 minutes; this does not confirm dry weather"}`}
+              />
+              <button
+                type="button"
+                className="window-start"
+                role="slider"
+                aria-label="Window start; drag to change the duration"
+                aria-orientation="horizontal"
+                aria-valuemin={10}
+                aria-valuemax={MAX_WINDOW}
+                aria-valuenow={minutes}
+                aria-valuetext={`${durationLabel(minutes)}, starting ${formatTime(end - minutes * 60000)}`}
+                title="Drag to change the duration"
+                style={
+                  {
+                    "--window-start": share(end - minutes * 60000),
+                  } as React.CSSProperties
+                }
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  grab.current = e.clientX - trackX(end - minutes * 60000);
+                }}
+                onPointerMove={(e) => {
+                  if (grab.current !== null) dragStart(e.clientX);
+                }}
+                onPointerUp={() => (grab.current = null)}
+                onPointerCancel={() => (grab.current = null)}
+                onKeyDown={(e) => {
+                  const by = e.shiftKey ? 60 : 10;
+                  if (e.key === "ArrowLeft" || e.key === "ArrowUp")
+                    resize(minutes + by);
+                  else if (e.key === "ArrowRight" || e.key === "ArrowDown")
+                    resize(minutes - by);
+                  else return;
+                  e.preventDefault();
+                }}
+              />
+            </div>
             <button
               aria-label="Next 10 minutes, up to the latest available data"
               disabled={end >= latest}

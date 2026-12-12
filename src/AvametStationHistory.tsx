@@ -7,8 +7,8 @@ export function AvametStationHistory({ stationId }: { stationId: string }) {
   const [history, setHistory] = useState<GaugeHistory | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [minutes, setMinutes] = useState(60);
-  const [custom, setCustom] = useState("60");
+  const [minutes, setMinutes] = useState(2880);
+  const [custom, setCustom] = useState("2880");
   const [customMode, setCustomMode] = useState(false);
   const [end, setEnd] = useState<number | null>(null);
   const [clock, setClock] = useState(Date.now);

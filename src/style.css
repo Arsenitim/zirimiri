@@ -535,12 +535,48 @@ p {
   padding: 3px;
   font-size: 20px;
 }
+.scrub .track {
+  position: relative;
+  flex: 1;
+  min-width: 30px;
+}
+/* Sits wholly left of the window edge so it never covers the end thumb. */
+.scrub .window-start {
+  position: absolute;
+  top: 50%;
+  left: calc(8px + (100% - 16px) * var(--window-start, 0) - 32px);
+  width: 22px;
+  min-width: 0;
+  min-height: 0;
+  height: 30px;
+  margin-top: -15px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.scrub .window-start::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  margin-top: -8px;
+  border: solid transparent;
+  border-width: 8px 0 8px 13px;
+  border-left-color: #1d5b48;
+  filter: drop-shadow(0 0 1px #fffef8) drop-shadow(0 0 1px #fffef8);
+}
+.scrub .window-start:hover::before,
+.scrub .window-start:focus-visible::before {
+  border-left-color: #0f3327;
+}
 /* The track is muted; the dark segment is the window currently being summed. */
 .scrub input {
   --from: calc(8px + (100% - 16px) * var(--window-start, 0));
   --to: calc(8px + (100% - 16px) * var(--window-end, 1));
-  flex: 1;
-  min-width: 30px;
+  display: block;
+  width: 100%;
   height: 16px;
   margin: 0;
   cursor: pointer;
