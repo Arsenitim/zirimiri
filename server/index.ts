@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { existsSync } from "node:fs";
 import { AvametIngestion } from "./avamet";
 import { Store } from "./store";
+import { Visits } from "./visits";
 import { Ingestion } from "./ingestion";
 import { RadarIngestion } from "./radar";
 import { accumulate, validateWindow } from "../shared/accumulation";
@@ -14,7 +15,8 @@ import { RADAR_BOUNDS, RADAR_PRODUCT, type RadarIndex } from "../shared/radar";
 const app = express(),
   store = new Store(process.env.DATABASE_PATH || "data/zirimiri.sqlite"),
   ingestion = new Ingestion(store),
-  radar = new RadarIngestion(store);
+  radar = new RadarIngestion(store),
+  visits = new Visits(store);
 const avamet = new AvametIngestion(
   new Store(process.env.AVAMET_DATABASE_PATH || "data/avamet.sqlite"),
 );
@@ -44,6 +46,17 @@ app.post("/api/regions/valencia/stations/:id/history", async (req, res) => {
 });
 app.disable("x-powered-by");
 app.get("/api/regions/valencia", (_req, res) => res.json(avamet.snapshot()));
+// Anonymous usage counts; see server/visits.ts. The proxy supplies the address.
+app.post("/api/visit", (req, res) => {
+  const address =
+    req.get("cf-connecting-ip") ||
+    req.get("x-forwarded-for")?.split(",")[0].trim() ||
+    req.socket.remoteAddress ||
+    "";
+  visits.record(address, req.get("user-agent") || "");
+  res.status(204).end();
+});
+app.get("/api/visits", (_req, res) => res.json({ days: visits.summary() }));
 app.get("/api/status", (_req, res) =>
   res.json(store.status(ingestion.running)),
 );

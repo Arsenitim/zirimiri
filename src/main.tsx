@@ -872,4 +872,15 @@ function Regions() {
     </>
   );
 }
+// Anonymous usage count, one per page load. Opening the page once with ?owner=1
+// excludes this browser from then on; ?owner=0 includes it again.
+try {
+  const owner = new URLSearchParams(location.search).get("owner");
+  if (owner === "1") localStorage.setItem("zirimiri.owner", "1");
+  if (owner === "0") localStorage.removeItem("zirimiri.owner");
+  if (!localStorage.getItem("zirimiri.owner"))
+    fetch("/api/visit", { method: "POST", keepalive: true }).catch(() => {});
+} catch {
+  /* Counting is optional. */
+}
 createRoot(document.getElementById("root")!).render(<Regions />);

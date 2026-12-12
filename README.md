@@ -40,6 +40,10 @@ Euskalmet publishes only about three days of frames under relative `today`/`yest
 
 Rain activity bars mark 10-minute intervals when at least one gauge measured positive rain. Their height grows with the square root of the sum of the available station amounts, relative to the busiest interval on the timeline. This is a station-activity cue, not an areal rainfall estimate. Hover for times, wet-gauge count and coverage; click to select that interval's end. Missing readings contribute nothing, and no bar does not confirm dry weather. The keyboard timeline announces the same measured activity.
 
+## Usage counts
+
+Each page load posts once to `/api/visit`, and the server keeps two numbers per local day: page loads and distinct visitors. A visitor is a hash of the address and browser with a random salt replaced daily; addresses are never stored, the hashes are deleted when the day ends, and no cookies are set. `GET /api/visits` returns the last 30 days. Opening the page once with `?owner=1` stops that browser from being counted (`?owner=0` undoes it). Automated clients are ignored.
+
 ## Docker
 
 ```sh
