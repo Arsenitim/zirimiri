@@ -50,6 +50,13 @@ function remember(key: string, value: unknown) {
     /* Preference is kept for this session only. */
   }
 }
+// Timeline shortcuts: jump to the newest data with a fixed window length.
+const PRESETS: [label: string, short: string, minutes: number][] = [
+  ["Last 30 min", "30m", 30],
+  ["Last hour", "1h", 60],
+  ["Last 12 hours", "12h", 720],
+  ["Last 24 hours", "24h", 1440],
+];
 const radarUrl = (slot: number) => `/api/radar/frames/${slot}.png`;
 const mm = (n: number | null) =>
   n === null ? "—" : n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
@@ -616,24 +623,20 @@ function App({ regionSelect }: { regionSelect: React.ReactNode }) {
               </strong>
             </label>
             <div className="now-group">
-              <button
-                className="now"
-                onClick={() => {
-                  setEnd(latest);
-                  setMinutes(30);
-                }}
-              >
-                Last 30 min
-              </button>
-              <button
-                className="now"
-                onClick={() => {
-                  setEnd(latest);
-                  setMinutes(60);
-                }}
-              >
-                Last hour
-              </button>
+              {PRESETS.map(([label, short, m]) => (
+                <button
+                  key={m}
+                  className="now"
+                  aria-label={label}
+                  onClick={() => {
+                    setEnd(latest);
+                    setMinutes(m);
+                  }}
+                >
+                  <span className="full">{label}</span>
+                  <span className="short">{short}</span>
+                </button>
+              ))}
               <button className="now" onClick={() => setEnd(latest)}>
                 Latest ↗
               </button>

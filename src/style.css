@@ -413,6 +413,17 @@ p {
   display: flex;
   flex-shrink: 0;
 }
+.now .short {
+  display: none;
+}
+@media (max-width: 800px) {
+  .now .full {
+    display: none;
+  }
+  .now .short {
+    display: inline;
+  }
+}
 .now {
   padding: 4px 8px;
   font-size: 10px;
