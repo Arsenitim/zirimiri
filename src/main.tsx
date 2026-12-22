@@ -560,7 +560,7 @@ function App({ regionSelect }: { regionSelect: React.ReactNode }) {
               </dd>
             </dl>
             <h3>
-              Last 14 days <span>10-minute rain · mm</span>
+              {durationLabel(minutes)} <span>10-minute rain · mm</span>
             </h3>
             {chartLoading ? (
               <p>Loading measured intervals…</p>
@@ -569,16 +569,13 @@ function App({ regionSelect }: { regionSelect: React.ReactNode }) {
             ) : (
               <RainChart
                 observations={observations}
-                start={min}
-                end={anchor}
-                windowStart={end - minutes * 60000}
-                windowEnd={end}
+                start={end - minutes * 60000}
+                end={end}
               />
             )}
             <p className="small">
-              Shading marks the selected window. Gaps are missing data. Autumn's
-              repeated local hour is excluded if the source cannot distinguish
-              it.
+              Shows the summed window. Gaps are missing data. Autumn's repeated
+              local hour is excluded if the source cannot distinguish it.
             </p>
             <a
               href={
@@ -618,9 +615,29 @@ function App({ regionSelect }: { regionSelect: React.ReactNode }) {
                 {formatTime(end - minutes * 60000)} → {formatTime(end)}
               </strong>
             </label>
-            <button className="now" onClick={() => setEnd(latest)}>
-              Latest ↗
-            </button>
+            <div className="now-group">
+              <button
+                className="now"
+                onClick={() => {
+                  setEnd(latest);
+                  setMinutes(30);
+                }}
+              >
+                Last 30 min
+              </button>
+              <button
+                className="now"
+                onClick={() => {
+                  setEnd(latest);
+                  setMinutes(60);
+                }}
+              >
+                Last hour
+              </button>
+              <button className="now" onClick={() => setEnd(latest)}>
+                Latest ↗
+              </button>
+            </div>
           </div>
           <RainActivityTrack
             points={activity}
@@ -763,41 +780,36 @@ function RainChart({
   observations,
   start,
   end,
-  windowStart,
-  windowEnd,
 }: {
   observations: Observation[];
   start: number;
   end: number;
-  windowStart: number;
-  windowEnd: number;
 }) {
   const width = 320,
-    height = 104,
-    max = Math.max(0.2, ...observations.map((o) => o.mm || 0));
-  const x = (t: number) => ((t - start) / (end - start)) * width;
+    height = 104;
+  const expected = Math.max(1, Math.round((end - start) / STEP));
   const valid = observations.filter(
-    (o) => o.mm !== null && o.quality === "provisional",
+    (o) =>
+      o.start >= start &&
+      o.start < end &&
+      o.mm !== null &&
+      o.quality === "provisional",
   );
+  const max = Math.max(0.2, ...valid.map((o) => o.mm || 0));
+  const x = (t: number) => ((t - start) / (end - start)) * width;
+  // Short windows get a small gap between bars so single intervals stay readable.
+  const slot = (STEP / (end - start)) * width,
+    barWidth = slot > 4 ? slot - 1 : Math.max(0.3, slot);
+  const missing = expected - valid.length;
   return (
     <div className="rain-chart">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label={`Measured 10-minute rainfall during the last 14 days. ${valid.length} of ${Math.round((end - start) / STEP)} intervals available. Maximum interval ${max} millimetres.`}
+        aria-label={`Measured 10-minute rainfall from ${formatTime(start)} to ${formatTime(end)}. ${valid.length} of ${expected} intervals available. Maximum interval ${max} millimetres.`}
       >
         <g aria-hidden="true">
           <rect width={width} height={height} fill="#edf2ee" />
-          <rect
-            x={Math.max(0, x(windowStart))}
-            y="0"
-            width={Math.max(
-              1,
-              Math.min(width, x(windowEnd)) - Math.max(0, x(windowStart)),
-            )}
-            height={height}
-            fill="#d4ce9e"
-          />
           <line
             x1="0"
             y1={height - 16}
@@ -810,7 +822,7 @@ function RainChart({
               key={o.start}
               x={x(o.start)}
               y={height - 16 - Math.max(1, ((o.mm || 0) / max) * 74)}
-              width={Math.max(0.3, (STEP / (end - start)) * width)}
+              width={barWidth}
               height={Math.max(1, ((o.mm || 0) / max) * 74)}
               fill="#297c69"
             >
@@ -825,17 +837,16 @@ function RainChart({
         </g>
       </svg>
       <div>
-        <span>14 days ago</span>
+        <span>{formatTime(start)}</span>
         <span>
-          {valid.length}/{Math.round((end - start) / STEP)} intervals
+          {valid.length}/{expected} intervals
         </span>
-        <span>Today</span>
+        <span>{formatTime(end)}</span>
       </div>
-      {valid.length < Math.round((end - start) / STEP) && (
+      {missing > 0 && (
         <p className="small">
-          Two-week history has {Math.round((end - start) / STEP) - valid.length}{" "}
-          missing intervals. Some readings may still be loading or awaiting
-          publication.
+          The window has {missing} missing interval{missing === 1 ? "" : "s"}.
+          Some readings may still be loading or awaiting publication.
         </p>
       )}
     </div>

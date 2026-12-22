@@ -409,6 +409,10 @@ p {
   letter-spacing: 0;
   font-weight: 500;
 }
+.now-group {
+  display: flex;
+  flex-shrink: 0;
+}
 .now {
   padding: 4px 8px;
   font-size: 10px;
